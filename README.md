@@ -1,0 +1,57 @@
+# Theme Forge Odysseus
+
+Theme Forge Odysseus is the shared engine library for
+[Theme Forge Stellar Loom](https://github.com/Knowledge-Forge-AI/theme-forge-stellar-loom)
+(tfsl, Astro Starlight themes) and
+[Theme Forge Solar Sail](https://github.com/Knowledge-Forge-AI/theme-forge-solar-sail)
+(tfss, Tailwind v4 and shadcn/ui themes). It is named after 1143 Odysseus, a
+Jupiter trojan asteroid held in the L4 Lagrange point by Jupiter and the Sun
+together.
+
+The design is in [docs/specs/theme-forge-odysseus.md](docs/specs/theme-forge-odysseus.md).
+
+## How the engines use it
+
+The engines vendor Odysseus's TypeScript source into `src/vendor/odysseus/`
+and compile it as their own code. They don't depend on it at runtime, so
+each published engine archive stays self-contained and free of runtime
+dependencies.
+
+## What it contains (0.1.0)
+
+| Module | Contents |
+| --- | --- |
+| `color` | Hex parsing, WCAG relative luminance and contrast, with each engine's parsing behavior as a named policy (`strict` for Sail, `legacy-slices` for Loom) |
+| `canonical` | Key comparators (UTF-16, UTF-8 bytes, English locale), object-rebuilding and string-built key sorting, pretty and compact serializers, SHA-256 and domain-prefixed SHA-256 |
+| `member-path` | Generated-package member path checks, with each engine's current policy as a preset (`solar-sail`, `stellar-loom-v1`, `stellar-loom-v2`) |
+| `legal` | The AGPL-3.0 text, and NOTICE and COMMERCIAL-LICENSE templates |
+
+Odysseus doesn't define digest formats. Each engine keeps its published
+encodings as named functions built from these parts.
+
+Planned next: the paired-v2 profile core, the syntax palette, and then the
+optional math typesetting and code editor features.
+
+## Compatibility
+
+`test/golden/` holds the golden vectors recorded by each engine's own tests.
+`test/engine-golden-vectors.test.ts` rebuilds every recorded encoding, color
+result and path decision from Odysseus's parts and requires byte-identical
+results.
+
+## Development
+
+Requires Node.js 22 or later.
+
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run build
+```
+
+## License
+
+AGPL-3.0-or-later. Commercial licenses are available; see
+[COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md). Contributions are accepted
+under [CLA.md](CLA.md); see [CONTRIBUTING.md](CONTRIBUTING.md).

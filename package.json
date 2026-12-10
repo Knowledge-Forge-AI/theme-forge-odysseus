@@ -1,0 +1,48 @@
+{
+  "name": "@knowledge-forge-ai/theme-forge-odysseus",
+  "version": "0.1.0",
+  "description": "Shared engine library for Theme Forge Stellar Loom and Solar Sail",
+  "private": false,
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Knowledge-Forge-AI/theme-forge-odysseus.git"
+  },
+  "homepage": "https://github.com/Knowledge-Forge-AI/theme-forge-odysseus#readme",
+  "bugs": {
+    "url": "https://github.com/Knowledge-Forge-AI/theme-forge-odysseus/issues"
+  },
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE",
+    "COMMERCIAL-LICENSE.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12"
+  }
+}

@@ -1,0 +1,430 @@
+# Theme Forge Odysseus: shared engine library
+
+Status: Draft 3, December 10, 2026. Draft 3 records the golden-vector
+results, Nebular's and RS9's archive checks, and the renderer and editor
+choices. An independent adversarial review of
+draft 1, checked against the code, changed D1, D3 and D4 and the migration
+plan, and replaced the regression gate. The name is Theme Forge Odysseus (TFOS);
+see [Name](#name).
+
+## Summary
+
+Stellar Loom (tfsl) and Solar Sail (tfss) each generate a theme package:
+Loom for Astro Starlight, and Sail for Tailwind v4 with shadcn/ui. They
+duplicate foundational code, and Sail owns a design profile that it projects
+into both engines' formats. This spec creates one library both engines build
+from. It holds:
+
+1. the foundations both engines duplicate today;
+2. the core of the target-neutral design profile, and the syntax palette;
+3. two new optional features, math typesetting and a themed code editor,
+   which Terminal Nova can then adopt.
+
+Each engine keeps its own:
+- CLI;
+- theme schemas and validators;
+- package writer;
+- named digest encodings;
+- target-specific output.
+
+## Evidence
+
+Based on Loom 0.5.0 and Sail 0.3.0 as published on `main` on December 7,
+2026. Paths are relative to each repository.
+
+| Area | Loom | Sail |
+| --- | --- | --- |
+| Color math | `src/compiler/contrast.ts` | `src/validator.ts` (`parseHexColor`, `relativeLuminance`, `calculateContrastRatio`) |
+| Canonical JSON and digests | at least ten encodings (below) | at least five (below) |
+| Member path checks | `generator/writer.ts` (v1); `generator/v2-writer.ts:40` (v2 allowlist) | `writer.ts:13` |
+| License and notice text | `generator/legal.ts` | `legal.ts` |
+| Design profile | none; it consumes Sail's projection | `paired-v2/`, projecting to `solar-sail` and `stellar-loom` |
+| Syntax colors | `syntax/palette.ts` | `paired-v2/mapping.ts` (`syntaxRoles`, `chromeRoles`) |
+
+Both engines have no runtime dependencies, and both build with
+`tsc -p tsconfig.build.json` on Node ≥ 22. The 11 syntax categories in
+Loom's palette match Sail's `syntaxRoles`.
+
+### Constraints the extraction has to respect
+
+**C1. Loom pins its own source.** Loom's catalogs record SHA-256 digests of
+their own source files:
+- `src/v2/catalog.ts:24-36` pins `v2/canonical.ts`, `generator/legal.ts`,
+  `generator/v2-writer.ts`, `design-exchange-v2/canonical.ts` and others.
+- `src/code/catalog.ts:31-50` does the same for the code catalog.
+
+Those pins are hashed into published catalog digests. A test checks them
+against `protocol/catalog-source-qualification.json`, and a fixed list
+limits which files may differ. Any change to a pinned file therefore changes
+a published catalog identity. That is already true of every Loom release
+that touches these files; `catalog/catalog.ts:86` keeps earlier identities
+as historical records.
+
+**C2. Loom checks its executable file list.**
+`src/design-exchange-catalog/executable.ts:91-94` compares every `.js` file
+under `dist/` and `bin/` against a closed list (`executable-members.ts`). It
+then requires a matching `src/*.ts` file for each, and hashes them all into
+an executable identity digest. A file in `dist/` that isn't on the list, or
+that has no source file, fails with `EXECUTABLE_INVENTORY_MISMATCH` or
+`SOURCE_INVENTORY_MISMATCH`.
+
+**C3. The digest encodings differ.** The copies that share names do not
+encode the same bytes:
+- **Key order:** some sort keys by UTF-16 code units, some by UTF-8 bytes,
+  and Sail's v1 code uses English locale order. Locale order puts `_` and
+  case differently, and UTF-16 and UTF-8 order diverge for characters above
+  U+E000 compared with astral characters.
+- **Output form:** indented with a trailing newline, or compact.
+- **Domain prefix:** several digests hash a prefix such as
+  `tfsl.package-inventory-v2\n` or `tf-paired-profile-v2\n` before the JSON.
+- **Removed fields:** Loom's `compiler/canonical.ts` removes `$schema`
+  before hashing; `v2/canonical.ts` does not.
+- **Integer-like keys:** every encoder that sorts by building a JavaScript
+  object puts integer-like keys first, in numeric order, whatever its
+  comparator says. Only Sail's string-built `canonicalizeProfileV2` truly
+  orders by bytes. So the comparator alone does not decide the bytes.
+
+**C4. Paired-v2 depends on Sail.** It imports:
+- `assertSafeData` and `parseThemeJson` from `input.ts`;
+- `isValidFontStack` and `validateThemeSpecification` from `validator.ts`;
+- types from `types.ts` and from the v1 `profile.ts`;
+- `assertValidPairedProfile` (v1) for migration;
+- `COMPILER_NAME` and `COMPILER_VERSION`.
+
+It also hard-codes Loom's compiler identity (`mapping.ts:110`).
+
+**C5. Color parsing differs.**
+- Loom's `parseHexColor` uses `parseInt` on fixed slices, so it reads
+  partial input: `"#1g2h3i"` gives `[1, 2, 3]`, and `"#abc"` gives
+  `[171, 12, NaN]`.
+- Sail's returns `null` for anything that isn't 3- or 6-digit hex.
+- Sail refuses alpha colors in `calculateContrastRatio`, not in
+  `parseHexColor`.
+- The two linearization thresholds (0.04045 and 0.03928) give identical
+  values for all 256 8-bit channel values.
+
+**C6. Path policies differ in both directions.**
+- Sail's check rejects Windows reserved names, trailing dots and spaces,
+  control characters, case and Unicode-normalization collisions, and its own
+  lock file name, `.tfss-write-lock`.
+- Loom v2's allowlist rejects dotfiles, spaces and non-ASCII names, which
+  Sail accepts.
+- Sail's writer is explicitly not crash-atomic. Loom's writers stage and
+  then rename.
+
+**C7. License texts differ.** Loom's `COMMERCIAL_LICENSE_TEXT` names
+"Theme Forge Stellar Burst", while its notice names Stellar Loom. Both are
+emitted into generated packages.
+
+**C8. Generated output records the producer version.**
+- Sail's provenance embeds `COMPILER_VERSION`.
+- `starlight-theme-terminal-nova/provenance.json` records the engine
+  version.
+- `shadcn-theme-terminal-nova` binds each engine archive by version,
+  SHA-256 and integrity hash, in `tools/source/engines.json` and
+  `composition.json`.
+
+Neither Terminal Nova repository checks an engine archive's file list.
+
+**C9. Nebular pins engine file lists; RS9 does not.**
+- **Nebular** (`tools/loom-prepare.mjs`, `tools/solar-sail-prepare.mjs`):
+  - Loom: it compares every `.js` file under `dist/` and `bin/` with a
+    fixed inventory (`FIXED_101_INVENTORY`). Any vendored file fails that
+    check until the inventory lists it.
+  - Sail: it hashes a fixed list of runtime and declaration members
+    (`SOLAR_SAIL_RUNTIME_MEMBERS`) and ignores other files. A vendored module
+    imported by a listed member would therefore load without being
+    authenticated, so the list must add the vendored members too.
+  - Both checks also pin supported engine versions and inventory digests,
+    so a new engine release needs a Nebular update anyway.
+- **RS9** binds engine entry points (`operators/live1/command-contracts.json`)
+  and release assets by digest, not file lists. Vendored files need no RS9
+  change beyond the usual new-release records.
+
+**C10. The golden vectors found more divergence** (step 1, below):
+- Loom's v1 writer accepts `CON`, `lpt1.css`, `a\b`, `c:x` and a tab
+  character in member names.
+- Loom's v2 allowlist checks only the first character of the whole path.
+  So it rejects `.hidden` and `-dash.css`, but accepts `dir/.hidden` and
+  `trailing.`.
+- Loom's v2 `sortKeysDeep` and Sail's `canonicalizeJson` drop an own
+  `__proto__` key. The other sorters keep it.
+
+## Decisions
+
+### D1. Scope
+
+The library takes code only when both engines use it, or when both engines
+will use it once the new features land.
+
+**Moves:**
+- **Color math:** hex parsing, relative luminance and contrast ratio, with
+  the parsing policy as a parameter (D2).
+- **Encoding primitives** (D3): key comparators, serializers,
+  domain-prefixed SHA-256, and the input-safety checks paired-v2 needs
+  (`assertSafeData` and strict JSON parsing).
+- **Member path policy:** one checker with each engine's current policy as a
+  named preset (C6). The writers stay in the engines.
+- **License text:** templates with separate parameters for the notice
+  product and the commercial-license product (C7).
+- **Paired-v2 core:** types, validator, canonical form, normalization and
+  `isValidFontStack`.
+- **Syntax palette:** the category palette and its validation.
+- **New features:** math and code editor tokens (D5).
+
+**Stays for now:**
+- **Paired-v2 projections:** both stay in Sail. The Sail projection needs
+  Sail's schema validator, and the Loom projection hard-codes Loom's
+  compiler identity (C4). Once the core is in the library, moving the Loom
+  projection into Loom becomes possible, as a separate change.
+- **Paired-v2 v1 migration** (`migration.ts`): it stays in Sail, because it
+  depends on the v1 profile.
+- **Everything else:** CLIs, schemas and validators, writers, catalog
+  templates, Expressive Code overrides, the Tailwind and shadcn emitter, and
+  Loom's design-exchange packets.
+
+### D2. Color parsing
+
+The library's parser takes a policy:
+- `strict` (Sail's behavior): returns `null` for anything that isn't 3- or
+  6-digit hex.
+- `legacy-slices` (Loom's behavior): the exact `parseInt`-on-slices result,
+  including partial reads and `NaN`.
+
+Loom uses `legacy-slices`, so its exported `parseHexColor` and
+`calculateContrastRatio` keep their return types. Moving Loom to `strict`
+changes its public API, and is left to a later major release.
+
+### D3. Encodings: shared primitives, engine-owned names
+
+The library doesn't define digest formats. It provides primitives:
+- comparators: UTF-16, UTF-8 bytes, English locale;
+- an object-rebuilding sorter that reproduces the integer-key-first
+  behavior (C3);
+- a string-built sorter that orders strictly by bytes;
+- indented and compact serializers;
+- domain-prefixed SHA-256.
+
+Each engine keeps its encodings as named functions in its own code, built
+from those primitives, so each published digest stays owned by the engine
+that publishes it.
+
+Every encoding gets golden vectors before anything moves. The vectors cover:
+- integer-like keys;
+- `__proto__`;
+- uppercase versus lowercase keys and `_`;
+- a character at or above U+E000 next to an astral character;
+- nested arrays;
+- an empty object.
+
+Loom's comment in `design-exchange/canonical.ts:19` says that function sorts
+by UTF-8 bytes, but it sorts by UTF-16 code units. The vectors record what
+the code does.
+
+### D4. Vendoring as source
+
+Each engine vendors the library's **TypeScript source** into
+`src/vendor/odysseus/`. It is not published as a runtime dependency,
+and compiled modules are not copied into `dist/`.
+
+- A sync script copies a tagged library release's source and records each
+  file's SHA-256 in `src/vendor/odysseus/VENDOR.json`. A test fails if
+  a vendored file differs from that record, so local edits can't drift.
+- Imports are relative, for example `../vendor/odysseus/color.js`, so
+  `tsc` compiles them as ordinary engine source. No bare specifier needs to
+  resolve at runtime, and the `.d.ts` output refers only to files inside
+  the package.
+- In Loom, the vendored files are ordinary `src/` and `dist/` members. They
+  go into `executable-members.ts`, the source qualification, and the
+  catalog pins wherever they replace pinned code. This satisfies C2 with no
+  change to how the inventory check works.
+
+This keeps both engines free of runtime dependencies, and each published
+archive stays self-contained. A library fix reaches users only through new
+engine releases.
+
+The library is still published on its own, so it has versions and other
+Theme Forge projects can use it.
+
+### D5. The new features
+
+Both features follow one pattern:
+- the library owns the design tokens and their derivation from the profile
+  and the syntax palette;
+- each engine owns a thin adapter for its target.
+
+**Math typesetting**
+- *Library:* math color, size and spacing tokens, derived from the profile
+  (text color, muted color, accent, and the reading font scale), plus their
+  CSS custom properties.
+- *Loom adapter:* opt-in Starlight integration that renders math in
+  Markdown and MDX and styles it with the theme's tokens.
+- *Sail adapter:* an opt-in CSS layer for math content, plus a documented
+  component recipe.
+
+**Renderer: Temml**, rendering at build time to MathML Core.
+- *Why:* it's the smallest option, about 18 KB of self-hosted CSS and font
+  for its default setup, and it's MIT-licensed. MathML is read directly by
+  screen readers, and color and size follow ordinary theme CSS, so the
+  library's tokens apply without renderer-specific overrides. Browsers have
+  all supported MathML Core since January 2023.
+- *Risks:*
+  - Browsers still differ on some stretchy symbols and radicals.
+  - Temml's only rehype plugin (`@daiji256/rehype-mathml`) has a single
+    maintainer.
+  - **Astro 7's default Markdown processor is Sätteri, not remark and
+    rehype.** A rehype math plugin works only if the site opts back into the
+    `unified()` processor. The Loom adapter must decide whether to set that
+    processor, which affects every other Markdown plugin on the site, or to
+    use Sätteri's own extension point if it has one. That needs a spike
+    before step 6, including how Starlight 0.42 behaves with the setting.
+- *Fallback:* KaTeX with `htmlAndMathml` output. It has wider real-world use
+  and an official rehype plugin, but needs about 300 KB of fonts.
+
+MathJax is not chosen: it is larger, its rehype plugin still uses MathJax 3,
+and its CHTML mode points at a CDN font URL by default, which breaks the
+themes' no-network rule. The library emits only tokens, so changing renderer
+later doesn't change the library.
+
+**Code editor**
+- *Library:* editor theme tokens. These come from the syntax palette for
+  token colors, and from the profile's chrome roles for gutter, selection,
+  cursor, active line and panels.
+- *Loom and Sail adapters:* opt-in. Each loads the editor theme for its
+  target and documents how to mount the editor.
+
+**Editor: CodeMirror 6** (MIT).
+- Its themes are plain CSS, so the library can emit one theme whose colors
+  are CSS custom properties. Light and dark then switch with the rest of the
+  theme, without rebuilding the editor.
+- It runs from an Astro script or island in Starlight, and as a React
+  component in shadcn apps, with no framework wrapper required.
+- It adds about 75 KB gzipped with its minimal setup, or 135 KB with the
+  basic one.
+
+Monaco is not chosen: it is several megabytes, its themes are global
+JavaScript objects with literal colors, and its usual React loader fetches
+from a CDN by default.
+
+Read-only code blocks keep their
+current styling (Expressive Code in Loom), but take their colors from the
+same palette, so a block and an editor showing the same code match.
+
+Both features are **off by default**. A theme that doesn't enable them must
+produce the same output as before (see the regression gate).
+
+### D6. Terminal Nova adoption
+
+Each Terminal Nova theme turns on math and the code editor in a minor
+release, after the engines that carry the library have been released. Every
+engine release also needs a rebinding commit in each Terminal Nova repo,
+because they bind engine archives by version and digest (C8).
+
+### D7. Repository and package
+
+| Item | Value |
+| --- | --- |
+| Repository | `Knowledge-Forge-AI/theme-forge-odysseus` |
+| Package | `@knowledge-forge-ai/theme-forge-odysseus` (source and types; consumed by vendoring) |
+| License | AGPL-3.0-or-later with a commercial option, like the engines |
+| Toolchain | Node ≥ 22, TypeScript, `tsc` |
+| CLI | none |
+
+## Migration plan
+
+1. **Golden vectors first, in the engines.** Add vector tests for every
+   current encoding, color function and path policy to both engines, before
+   any code moves. These tests lock in today's behavior. *Done on December
+   10, 2026, on branch `claude/golden-vectors` in both engines, not yet
+   merged; the findings are in C10.*
+2. **Create the library** with the D1 foundations, the paired-v2 core and
+   the syntax palette. Its own tests include the same vectors. *Partly done
+   on December 10, 2026: 0.1.0 has the color, encoding, member path and
+   license text foundations, and reproduces both engines' golden vectors.
+   The paired-v2 core and the syntax palette are next.*
+3. **Move Sail onto the vendored library.** Gate: the regression gate below.
+4. **Move Loom onto the vendored library.** Gate: the regression gate,
+   plus a source-qualification amendment that re-pins every changed file
+   and lists the vendored members (C1, C2). Loom's catalog and executable
+   identities change by design, and the old ones are kept as historical
+   records.
+5. **Release both engines**, each as a minor release. Rebind Terminal Nova
+   (C8), and update Nebular's Loom inventory and Sail member list to include
+   the vendored files (C9).
+6. **Add math and the code editor** to the library and both adapters,
+   behind their opt-in flags.
+7. **Adopt them in Terminal Nova.**
+
+Steps 3 and 4 can run in parallel. Step 6 waits for both, so the features
+aren't written twice.
+
+## Regression gate
+
+Run the gate **before** the version bump, from unchanged inputs, for every
+bundled example and both Terminal Nova themes. An engine passes when:
+
+- **Theme files:** the generated theme files, such as CSS, fonts and
+  templates, are byte-identical.
+- **Metadata:** the generated metadata, such as reports, provenance and
+  inventories, is byte-identical. Two kinds of field are allowed to differ:
+  the producer's version, and in Loom, the catalog and executable identity
+  digests that C1 and C2 force to change. Each allowed field is named in
+  the gate script; anything else that differs fails.
+- **Tests:** every existing test passes. The only expected values that may
+  change are Loom's source pins and qualification entries from step 4, and
+  every change must be listed in the amendment.
+- **Vendored files:** they match `VENDOR.json`.
+
+Any difference outside these allowances is a defect in the extraction, not
+a new baseline.
+
+## What would make this spec wrong
+
+- **The new features don't share tokens across engines.** If the Starlight
+  and shadcn adapters need different token sets, the library rests on the
+  foundations alone, which may not justify a fifth project. Check: write
+  both adapters' token lists before step 6, and compare them.
+- **Loom's identity churn costs more than the deduplication saves.** If
+  each re-pin needs a separately qualified catalog release (C1), Loom's
+  migration may be too expensive. Then Loom could vendor only the
+  unpinned parts. Check: list which pinned files step 4 would touch before
+  starting it.
+- **The paired-v2 core still pulls in Sail.** If the core can't be
+  separated from the projections and the v1 profile without behavior
+  changes (C4), the profile should stay in Sail, with Loom depending on
+  Sail's published projection as it does now. Check: the vendored core
+  must import nothing from either engine, and the projections must produce
+  the same reports.
+- **Another consumer checks file lists.** Nebular does (C9), and step 5
+  now covers it. If some other consumer also pins an engine's file list, the
+  vendored files will fail it. Check: search each consumer of the engine
+  archives for fixed member lists before step 5.
+- **The engines need different release timing.** If vendoring makes
+  independent engine releases awkward, D4 should be reconsidered.
+
+## Open questions
+
+1. **Astro 7 math pipeline:** whether the Loom adapter sets the `unified()`
+   processor or uses Sätteri directly (D5). Needs a spike before step 6.
+2. **Loom license text:** C7 is probably a copy error ("Stellar Burst" in
+   Loom's commercial text). Fix it in Loom first, as its own change, so the
+   extraction doesn't carry it forward or change output.
+3. **Home for this spec:** the new repository's `docs/specs/`, once it
+   exists.
+
+## Name
+
+**Theme Forge Odysseus (TFOS).** 1143 Odysseus is a Jupiter trojan
+asteroid in the L4 Lagrange point, held in a stable orbit by Jupiter and
+the Sun together. That fits a library both engines draw on, and the name
+reads as a project rather than a mechanism. It follows the space naming of
+Stellar Burst, Stellar Loom, Solar Sail, Nebular Fusion, Terminal Nova and
+Release Starport 9.
+
+| Item | Value |
+| --- | --- |
+| Product name | Theme Forge Odysseus |
+| Short form | TFOS |
+| Repository | `Knowledge-Forge-AI/theme-forge-odysseus` |
+| Package | `@knowledge-forge-ai/theme-forge-odysseus` |
+| Vendored path in each engine | `src/vendor/odysseus/` |
