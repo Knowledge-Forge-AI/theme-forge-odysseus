@@ -1,0 +1,181 @@
+{
+  "schema": "tfos.engine-vectors-v1",
+  "source": "theme-forge-stellar-loom 0.5.0",
+  "syntaxCategories": [
+    "keyword",
+    "string",
+    "number",
+    "constant",
+    "function",
+    "type",
+    "variable",
+    "comment",
+    "punctuation",
+    "tag",
+    "attribute"
+  ],
+  "validate": {
+    "valid": {
+      "ok": {
+        "light": {
+          "keyword": "#141414",
+          "string": "#111111",
+          "number": "#121212",
+          "constant": "#131313",
+          "function": "#151515",
+          "type": "#161616",
+          "variable": "#171717",
+          "comment": "#101010",
+          "punctuation": "#181818",
+          "tag": "#191919",
+          "attribute": "#1a1a1a"
+        },
+        "dark": {
+          "keyword": "#a4a4a4",
+          "string": "#a1a1a1",
+          "number": "#a2a2a2",
+          "constant": "#a3a3a3",
+          "function": "#a5a5a5",
+          "type": "#a6a6a6",
+          "variable": "#a7a7a7",
+          "comment": "#a0a0a0",
+          "punctuation": "#a8a8a8",
+          "tag": "#a9a9a9",
+          "attribute": "#aaaaaa"
+        }
+      }
+    },
+    "uppercase": {
+      "ok": {
+        "light": {
+          "keyword": "#abcdef",
+          "string": "#111111",
+          "number": "#121212",
+          "constant": "#131313",
+          "function": "#151515",
+          "type": "#161616",
+          "variable": "#171717",
+          "comment": "#101010",
+          "punctuation": "#181818",
+          "tag": "#191919",
+          "attribute": "#1a1a1a"
+        },
+        "dark": {
+          "keyword": "#a4a4a4",
+          "string": "#a1a1a1",
+          "number": "#a2a2a2",
+          "constant": "#a3a3a3",
+          "function": "#a5a5a5",
+          "type": "#a6a6a6",
+          "variable": "#a7a7a7",
+          "comment": "#a0a0a0",
+          "punctuation": "#a8a8a8",
+          "tag": "#a9a9a9",
+          "attribute": "#aaaaaa"
+        }
+      }
+    },
+    "extra-category": {
+      "ok": {
+        "light": {
+          "keyword": "#141414",
+          "string": "#111111",
+          "number": "#121212",
+          "constant": "#131313",
+          "function": "#151515",
+          "type": "#161616",
+          "variable": "#171717",
+          "comment": "#101010",
+          "punctuation": "#181818",
+          "tag": "#191919",
+          "attribute": "#1a1a1a"
+        },
+        "dark": {
+          "keyword": "#a4a4a4",
+          "string": "#a1a1a1",
+          "number": "#a2a2a2",
+          "constant": "#a3a3a3",
+          "function": "#a5a5a5",
+          "type": "#a6a6a6",
+          "variable": "#a7a7a7",
+          "comment": "#a0a0a0",
+          "punctuation": "#a8a8a8",
+          "tag": "#a9a9a9",
+          "attribute": "#aaaaaa"
+        }
+      }
+    },
+    "missing-keyword": {
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "Missing required syntax category 'keyword' in dark palette",
+        "errors": null
+      }
+    },
+    "missing-two": {
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "Missing required syntax category 'comment' in light palette",
+        "errors": null
+      }
+    },
+    "three-digit": {
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "Invalid color for light.string: expected #rrggbb hex string, received '#abc'",
+        "errors": null
+      }
+    },
+    "not-hex": {
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "Invalid color for light.string: expected #rrggbb hex string, received 'red'",
+        "errors": null
+      }
+    },
+    "number-value": {
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "Invalid color for dark.number: expected #rrggbb hex string, received '123'",
+        "errors": null
+      }
+    },
+    "no-dark": {
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "Syntax category palette must contain both light and dark category objects",
+        "errors": null
+      }
+    },
+    "null": {
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "Syntax category palette must be an object with light and dark properties",
+        "errors": null
+      }
+    },
+    "array": {
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "Syntax category palette must contain both light and dark category objects",
+        "errors": null
+      }
+    },
+    "string": {
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "Syntax category palette must be an object with light and dark properties",
+        "errors": null
+      }
+    }
+  }
+}
