@@ -149,6 +149,13 @@ Neither Terminal Nova repository checks an engine archive's file list.
   `trailing.`.
 - Loom's v2 `sortKeysDeep` and Sail's `canonicalizeJson` drop an own
   `__proto__` key. The other sorters keep it.
+- The two engines list the syntax categories in different orders. Loom's
+  palette uses keyword, string, number, constant, function, type, variable,
+  comment, punctuation, tag, attribute. Sail's paired-v2 validator starts
+  with comment and moves keyword after constant. The order decides which
+  missing category is reported first, so each keeps its own list.
+- Loom's code chrome roles include an optional `activeTabIndicator`, which
+  Sail's copy of the same type lacks. The shared type uses Loom's.
 
 ## Decisions
 
@@ -338,10 +345,10 @@ because they bind engine archives by version and digest (C8).
    10, 2026, on branch `claude/golden-vectors` in both engines, not yet
    merged; the findings are in C10.*
 2. **Create the library** with the D1 foundations, the paired-v2 core and
-   the syntax palette. Its own tests include the same vectors. *Partly done
-   on December 10, 2026: 0.1.0 has the color, encoding, member path and
-   license text foundations, and reproduces both engines' golden vectors.
-   The paired-v2 core and the syntax palette are next.*
+   the syntax palette. Its own tests include the same vectors. *Done on
+   December 10, 2026, in 0.1.0: the foundations, the syntax palette, and
+   the paired-v2 core (copied from Sail with only import paths changed), all
+   held to recorded engine behavior.*
 3. **Move Sail onto the vendored library.** Gate: the regression gate below.
 4. **Move Loom onto the vendored library.** Gate: the regression gate,
    plus a source-qualification amendment that re-pins every changed file
