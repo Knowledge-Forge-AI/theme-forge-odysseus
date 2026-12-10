@@ -25,12 +25,16 @@ dependencies.
 | `canonical` | Key comparators (UTF-16, UTF-8 bytes, English locale), object-rebuilding and string-built key sorting, pretty and compact serializers, SHA-256 and domain-prefixed SHA-256 |
 | `member-path` | Generated-package member path checks, with each engine's current policy as a preset (`solar-sail`, `stellar-loom-v1`, `stellar-loom-v2`) |
 | `legal` | The AGPL-3.0 text, and NOTICE and COMMERCIAL-LICENSE templates |
+| `syntax-palette` | The syntax category, code chrome and diff palette types, the category list in Loom's order, and Loom's palette validation |
+| `input-safety` | Safe JSON parsing and data-shape limits (Sail's `parseThemeJson` and `assertSafeData`) |
+| `font-stack` | CSS font-family stack validation |
+| `@knowledge-forge-ai/theme-forge-odysseus/paired-v2` | The paired-v2 profile core: schema types, validation, canonical form and digest, normalization and error types. The projections to each engine stay in Solar Sail |
 
 Odysseus doesn't define digest formats. Each engine keeps its published
 encodings as named functions built from these parts.
 
-Planned next: the paired-v2 profile core, the syntax palette, and then the
-optional math typesetting and code editor features.
+Planned next: moving Solar Sail and Stellar Loom onto the vendored library,
+and then the optional math typesetting and code editor features.
 
 ## Compatibility
 
@@ -38,6 +42,14 @@ optional math typesetting and code editor features.
 `test/engine-golden-vectors.test.ts` rebuilds every recorded encoding, color
 result and path decision from Odysseus's parts and requires byte-identical
 results.
+
+For the paired-v2 core and the syntax palette,
+`tools/record-engine-vectors.mjs` runs the cases in
+`tools/engine-vector-cases.mjs` against built Sail and Loom checkouts and
+records the results in `test/golden/`. `test/shared-models.test.ts` runs the
+same cases against Odysseus and requires identical results, including every
+validation message. The cases cover the six Terminal Nova profiles in
+`test/fixtures/profiles/` and mutations of them.
 
 ## Development
 
