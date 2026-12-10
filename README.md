@@ -28,6 +28,9 @@ dependencies.
 | `syntax-palette` | The syntax category, code chrome and diff palette types, the category list in Loom's order, and Loom's palette validation |
 | `input-safety` | Safe JSON parsing and data-shape limits (Sail's `parseThemeJson` and `assertSafeData`) |
 | `font-stack` | CSS font-family stack validation |
+| `math-theme` | Math tokens (color, equation numbers, links, display spacing) and their CSS, for MathML rendered by Temml |
+| `editor-theme` | Code editor tokens from a neutral, already-resolved input, with contrast checks that fail closed; CSS custom properties; a CodeMirror 6 theme spec and highlight tag table that use them |
+| `color-mix`, `css-custom-properties` | Solid sRGB color mixing, and checked custom-property CSS output |
 | `@knowledge-forge-ai/theme-forge-odysseus/paired-v2` | The paired-v2 profile core: schema types, validation, canonical form and digest, normalization and error types. The projections to each engine stay in Solar Sail |
 
 Odysseus doesn't define digest formats. Each engine keeps its published

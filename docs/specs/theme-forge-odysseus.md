@@ -1,8 +1,9 @@
 # Theme Forge Odysseus: shared engine library
 
-Status: Draft 5, December 10, 2026. Draft 5 records the math pipeline
-spike, the Sail 0.4.0 and Loom 0.6.0 release sources, and Loom's new legal
-profile. Draft 4 recorded that migration steps 1 to 4 are done and how
+Status: Draft 6, December 10, 2026. Draft 6 records the library half of
+step 6: the math and code editor themes, and what building them showed.
+Draft 5 recorded the math pipeline spike, the Sail 0.4.0 and Loom 0.6.0
+release sources, and Loom's new legal profile. Draft 4 recorded that migration steps 1 to 4 are done and how
 Loom's pinned files were handled. Draft 3 recorded the
 golden-vector results, Nebular's and RS9's archive checks, and the renderer
 and editor choices. An independent adversarial review of
@@ -264,9 +265,11 @@ Both features follow one pattern:
 - each engine owns a thin adapter for its target.
 
 **Math typesetting**
-- *Library:* math color, size and spacing tokens, derived from the profile
-  (text color, muted color, accent, and the reading font scale), plus their
-  CSS custom properties.
+- *Library (`math-theme`, done):* per-mode math color (body text),
+  equation-number color (muted text) and link color (accent), plus the
+  space around display math, as CSS custom properties under the target's
+  light and dark selectors, and the rules that use them. Size follows the
+  surrounding text; there is no separate size token.
 - *Loom adapter:* opt-in Starlight integration that renders math in
   Markdown and MDX and styles it with the theme's tokens.
 - *Sail adapter:* an opt-in CSS layer for math content, plus a documented
@@ -322,11 +325,16 @@ Starlight site with Markdown and MDX pages.
   and Starlight asides on both routes, and display math stayed out of
   Expressive Code. Temml's `annotate` option keeps the TeX source for the
   Sätteri route; the rehype plugin didn't add annotations by default.
-- *Still open for step 6:*
-  - **Bad TeX:** decide whether it fails the build or renders Temml's
-    error span.
-  - **CSS and font:** ship Temml's CSS and font self-hosted (about 18 KB),
-    styled by the library's tokens.
+- *Decided for the adapters:*
+  - **Invalid TeX fails the build** (decided December 10, 2026). Adapters
+    call Temml with `throwOnError: true`, which throws a `ParseError`, and
+    report the page and the expression.
+  - **CSS and font:** ship Temml's `Temml-Local.css` (8,992 bytes), which
+    uses the reader's installed math fonts, and `Temml.woff2` (9,404 bytes,
+    script capitals only), self-hosted. Load the library's math CSS after
+    it. Temml is MIT-licensed, so generated themes carry its license notice.
+    `Temml-Local.css` also sets `counter-reset` on `body`, for equation
+    numbering.
   - **Node version:** Astro 7.5 requires Node 22.23.4 or later, so the Loom
     consumer fixture and CI need that Node to test the adapter.
 
@@ -336,9 +344,9 @@ themes' no-network rule. The library emits only tokens, so changing renderer
 later doesn't change the library.
 
 **Code editor**
-- *Library:* editor theme tokens. These come from the syntax palette for
-  token colors, and from the profile's chrome roles for gutter, selection,
-  cursor, active line and panels.
+- *Library (`editor-theme`, done):* editor tokens, their CSS custom
+  properties, a CodeMirror theme spec and a highlight tag table. See
+  "Editor theme design" below.
 - *Loom and Sail adapters:* opt-in. Each loads the editor theme for its
   target and documents how to mount the editor.
 
@@ -350,6 +358,46 @@ later doesn't change the library.
   component in shadcn apps, with no framework wrapper required.
 - It adds about 75 KB gzipped with its minimal setup, or 135 KB with the
   basic one.
+
+**Editor theme design** (December 10, 2026).
+- *The input is neutral and already resolved, not the syntax palette.*
+  Draft 5 said token colors come from the syntax palette. Building against
+  Terminal Nova showed otherwise: its Stellar Loom theme has no syntax
+  palette model. Its code blocks take their background and text from the
+  token set (`code`, `body`) and their token colors from TextMate scope
+  rules in `codePresentation.syntaxTheme`. So the library takes per-mode
+  background, foreground, muted foreground, border, focus, accent, panel
+  background, optional selection, and the eleven category colors, and each
+  adapter fills them from the same colors its read-only code blocks use.
+  Mapping TextMate scopes to categories is Loom's adapter's job.
+- *Partial categories:* Terminal Nova colors six of the eleven categories
+  (keyword, string, comment, function, variable, constant). A missing
+  category uses the foreground, which is what its code blocks show.
+- *Derived colors* are solid sRGB mixes over the background, so their
+  contrast can be checked exactly: active line 6% of the foreground,
+  matching bracket 20% and search match 30% of the accent, and, when no
+  selection is given, selection 30% of the focus color. Gutter, cursor and
+  panel colors reuse the inputs.
+- *Contrast fails closed.* `deriveEditorTheme` throws, listing every
+  failure, unless the foreground and every category color reach 4.5:1 on
+  the background and the active line, and 3:1 on the selection, search
+  match and matching bracket; line numbers and panel text also need 4.5:1.
+  CodeMirror draws the selection behind the text and keeps the syntax
+  colors, so a separate selected-text color wouldn't apply. The first
+  search-match weight (40%) failed this check in Terminal Nova's light
+  mode (2.93:1), which is why it is 30%.
+- *Everything is data.* The CodeMirror theme is a plain style spec whose
+  colors are `var()` references, and highlight tags are named by string
+  (`function(variableName)`) and resolved against the caller's own
+  `@lezer/highlight` `tags`, failing on a missing tag. The library stays
+  free of runtime dependencies.
+- *Checked in a browser* with CodeMirror 6.44.3 in a Starlight 0.43.2 page
+  and Terminal Nova's colors: background, text, gutter, active line,
+  selection, cursor, syntax colors, the focus outline and the matching
+  bracket all took the tokens' values in both modes, and switching
+  `data-theme` switched them without rebuilding the editor.
+- *Not yet checked:* that a code block and an editor showing the same code
+  match pixel for pixel. That needs Loom's adapter.
 
 Monaco is not chosen: it is several megabytes, its themes are global
 JavaScript objects with literal colors, and its usual React loader fetches
@@ -426,7 +474,8 @@ because they bind engine archives by version and digest (C8).
    (open question 2). Publication and the Nebular and Terminal Nova rebinds
    wait for the published tarballs.*
 6. **Add math and the code editor** to the library and both adapters,
-   behind their opt-in flags.
+   behind their opt-in flags. *The library half is done (Odysseus
+   `math-theme` and `editor-theme`). The Loom and Sail adapters are next.*
 7. **Adopt them in Terminal Nova.**
 
 Steps 3 and 4 can run in parallel. Step 6 waits for both, so the features
