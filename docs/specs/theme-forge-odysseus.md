@@ -1,7 +1,9 @@
 # Theme Forge Odysseus: shared engine library
 
-Status: Draft 4, December 10, 2026. Draft 4 records that migration steps 1
-to 4 are done and how Loom's pinned files were handled. Draft 3 recorded the
+Status: Draft 5, December 10, 2026. Draft 5 records the math pipeline
+spike, the Sail 0.4.0 and Loom 0.6.0 release sources, and Loom's new legal
+profile. Draft 4 recorded that migration steps 1 to 4 are done and how
+Loom's pinned files were handled. Draft 3 recorded the
 golden-vector results, Nebular's and RS9's archive checks, and the renderer
 and editor choices. An independent adversarial review of
 draft 1, checked against the code, changed D1, D3 and D4 and the migration
@@ -279,15 +281,54 @@ Both features follow one pattern:
 - *Risks:*
   - Browsers still differ on some stretchy symbols and radicals.
   - Temml's only rehype plugin (`@daiji256/rehype-mathml`) has a single
-    maintainer.
-  - **Astro 7's default Markdown processor is Sätteri, not remark and
-    rehype.** A rehype math plugin works only if the site opts back into the
-    `unified()` processor. The Loom adapter must decide whether to set that
-    processor, which affects every other Markdown plugin on the site, or to
-    use Sätteri's own extension point if it has one. That needs a spike
-    before step 6, including how Starlight 0.42 behaves with the setting.
+    maintainer. The Sätteri route below doesn't use it.
+  - Astro 7's default Markdown processor is Sätteri, not remark and rehype.
+    The spike below settles how the Loom adapter handles that.
 - *Fallback:* KaTeX with `htmlAndMathml` output. It has wider real-world use
   and an official rehype plugin, but needs about 300 KB of fonts.
+
+**Math pipeline spike** (December 10, 2026). Tested with Astro 7.5.0,
+Starlight 0.43.2, `@astrojs/markdown-satteri` 0.5.0 (Sätteri 0.11.7),
+`@astrojs/markdown-remark` 7.4.0 and Temml 0.14.1, building a minimal
+Starlight site with Markdown and MDX pages.
+
+- *Sätteri parses math itself.* `features.math` (off by default) turns
+  `$…$` and `$$…$$` into `inlineMath` and `math` nodes, the same shapes
+  remark-math produces. `\$` stays a literal dollar.
+- *The adapter doesn't choose the processor.* Starlight 0.43 already adapts
+  to whichever processor the site sets: for Sätteri it turns features on and
+  appends plugins to `processor.options`, and for `unified()` it appends
+  remark and rehype plugins. The Loom math adapter can be an Astro
+  integration that does the same:
+  - **Sätteri:** set `features.math`, and add a Markdown-tree plugin that
+    replaces each math node with a Markdown `html` node holding Temml's
+    MathML.
+  - **unified():** add `remark-math` and `@daiji256/rehype-mathml`.
+
+  It doesn't change the site's processor or other plugins. It worked
+  whether listed before or after Starlight, and with Astro's default
+  processor.
+- *Math has to be converted before Expressive Code.* With math parsing on
+  and no renderer, Expressive Code takes display math as a plaintext code
+  block with a copy button. Converting at the Markdown-tree stage runs
+  before Expressive Code's HTML-stage plugin, so display math renders.
+- *Use an `html` node, not Sätteri's `raw` content.* `raw` is re-parsed as
+  Markdown: TeX escapes such as `\,` lost their backslash in the
+  annotation, and Temml's multi-line error message split its `<span>`
+  across paragraphs. An `html` node is kept as is, in Markdown and MDX:
+  annotations keep their escapes, `*` doesn't become emphasis, display
+  math isn't wrapped in `<p>`, and the error span stays whole.
+- *Results:* inline and display math rendered to MathML in Markdown, MDX
+  and Starlight asides on both routes, and display math stayed out of
+  Expressive Code. Temml's `annotate` option keeps the TeX source for the
+  Sätteri route; the rehype plugin didn't add annotations by default.
+- *Still open for step 6:*
+  - **Bad TeX:** decide whether it fails the build or renders Temml's
+    error span.
+  - **CSS and font:** ship Temml's CSS and font self-hosted (about 18 KB),
+    styled by the library's tokens.
+  - **Node version:** Astro 7.5 requires Node 22.23.4 or later, so the Loom
+    consumer fixture and CI need that Node to test the adapter.
 
 MathJax is not chosen: it is larger, its rehype plugin still uses MathJax 3,
 and its CHTML mode points at a CDN font URL by default, which breaks the
@@ -373,13 +414,17 @@ because they bind engine archives by version and digest (C8).
    built file. A harness over every example (352 results, including the v2
    and code exchange packets) was otherwise byte-identical.*
 
-   *`generator/legal.ts` was not moved. Besides its catalog pin, the
-   recorded 0.5.0 legal profile binds its exact bytes, so moving it would
-   rewrite release evidence. It moves with the next legal profile, when
-   open question 2 is settled too.*
+   *`generator/legal.ts` was not moved in step 4, because the recorded
+   0.5.0 legal profile binds its exact bytes. It moved in step 5, with
+   Loom 0.6.0's new legal profile.*
+
 5. **Release both engines**, each as a minor release. Rebind Terminal Nova
    (C8), and update Nebular's Loom inventory and Sail member list to include
-   the vendored files (C9).
+   the vendored files (C9). *Release sources done on December 10, 2026:
+   Sail 0.4.0 (Sail #15) and Loom 0.6.0 (Loom #18), both promoted to `main`
+   after full CI. Loom 0.6.0 also moved `generator/legal.ts` to Odysseus
+   (open question 2). Publication and the Nebular and Terminal Nova rebinds
+   wait for the published tarballs.*
 6. **Add math and the code editor** to the library and both adapters,
    behind their opt-in flags.
 7. **Adopt them in Terminal Nova.**
@@ -433,14 +478,13 @@ a new baseline.
 
 ## Open questions
 
-1. **Astro 7 math pipeline:** whether the Loom adapter sets the `unified()`
-   processor or uses Sätteri directly (D5). Needs a spike before step 6.
-2. **Loom license text:** C7 is probably a copy error ("Stellar Burst" in
-   Loom's commercial text). Fix it in Loom first, as its own change, so the
-   extraction doesn't carry it forward or change output. The contributor
-   files name Stellar Burst as the umbrella project, so the wording may be
-   deliberate. Settle it with the next legal profile, which is also when
-   Loom's `generator/legal.ts` moves to Odysseus (step 4).
+1. **Astro 7 math pipeline:** settled by the spike in D5. The Loom adapter
+   supports both processors and changes neither.
+2. **Loom license text:** settled in Loom 0.6.0 (Loom #18). It was a copy
+   error: generated `COMMERCIAL-LICENSE.md` now names Theme Forge Stellar
+   Loom, matching the repository's own file. Loom's `generator/legal.ts`
+   moved to Odysseus at the same time, under a new recorded legal profile
+   and a `legalProfileSourceAmendment`.
 3. **Engine CI:** none of steps 1 to 4 has run in engine CI yet, because
    CI runs only on PRs into `main`. The `staging` promotions are the first
    check, including Loom's `tools/smoke-*` scripts.
