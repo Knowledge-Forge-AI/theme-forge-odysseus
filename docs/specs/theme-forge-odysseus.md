@@ -1,8 +1,9 @@
 # Theme Forge Odysseus: shared engine library
 
-Status: Draft 3, December 10, 2026. Draft 3 records the golden-vector
-results, Nebular's and RS9's archive checks, and the renderer and editor
-choices. An independent adversarial review of
+Status: Draft 4, December 10, 2026. Draft 4 records that migration steps 1
+to 4 are done and how Loom's pinned files were handled. Draft 3 recorded the
+golden-vector results, Nebular's and RS9's archive checks, and the renderer
+and editor choices. An independent adversarial review of
 draft 1, checked against the code, changed D1, D3 and D4 and the migration
 plan, and replaced the regression gate. The name is Theme Forge Odysseus (TFOS);
 see [Name](#name).
@@ -342,19 +343,40 @@ because they bind engine archives by version and digest (C8).
 1. **Golden vectors first, in the engines.** Add vector tests for every
    current encoding, color function and path policy to both engines, before
    any code moves. These tests lock in today's behavior. *Done on December
-   10, 2026, on branch `claude/golden-vectors` in both engines, not yet
-   merged; the findings are in C10.*
+   10, 2026: Sail #12 and Loom #14. The findings are in C10.*
 2. **Create the library** with the D1 foundations, the paired-v2 core and
    the syntax palette. Its own tests include the same vectors. *Done on
    December 10, 2026, in 0.1.0: the foundations, the syntax palette, and
    the paired-v2 core (copied from Sail with only import paths changed), all
    held to recorded engine behavior.*
 3. **Move Sail onto the vendored library.** Gate: the regression gate below.
+   *Done on December 10, 2026: Sail #13 vendors Odysseus at `1af96cb` and
+   uses it for color, canonical forms and digests, member paths, license
+   texts, input safety, the font-stack check and the paired-v2 core. A
+   harness over the examples and the six Terminal Nova profiles gave 192
+   byte-identical results.*
 4. **Move Loom onto the vendored library.** Gate: the regression gate,
    plus a source-qualification amendment that re-pins every changed file
-   and lists the vendored members (C1, C2). Loom's catalog and executable
-   identities change by design, and the old ones are kept as historical
-   records.
+   and lists the vendored members (C1, C2). *Done on December 10, 2026, in
+   two PRs:*
+   - *Loom #15 moved the files no historical pin freezes, and grew the
+     closed executable list from 101 to 117 members.*
+   - *Loom #16 moved six pinned files and recorded them as a third source
+     amendment, `odysseusSourceAmendment` in
+     `protocol/catalog-source-qualification.json`. Each row gives the
+     previous and new SHA-256, chained after the historical pin or the
+     recovery amendment.*
+
+   *The historical pins and catalog digests did not change: the amendment
+   re-qualifies the sources instead. The one expected difference in output
+   is the exchange packets' producer package digest, which hashes every
+   built file. A harness over every example (352 results, including the v2
+   and code exchange packets) was otherwise byte-identical.*
+
+   *`generator/legal.ts` was not moved. Besides its catalog pin, the
+   recorded 0.5.0 legal profile binds its exact bytes, so moving it would
+   rewrite release evidence. It moves with the next legal profile, when
+   open question 2 is settled too.*
 5. **Release both engines**, each as a minor release. Rebind Terminal Nova
    (C8), and update Nebular's Loom inventory and Sail member list to include
    the vendored files (C9).
@@ -415,9 +437,13 @@ a new baseline.
    processor or uses Sätteri directly (D5). Needs a spike before step 6.
 2. **Loom license text:** C7 is probably a copy error ("Stellar Burst" in
    Loom's commercial text). Fix it in Loom first, as its own change, so the
-   extraction doesn't carry it forward or change output.
-3. **Home for this spec:** the new repository's `docs/specs/`, once it
-   exists.
+   extraction doesn't carry it forward or change output. The contributor
+   files name Stellar Burst as the umbrella project, so the wording may be
+   deliberate. Settle it with the next legal profile, which is also when
+   Loom's `generator/legal.ts` moves to Odysseus (step 4).
+3. **Engine CI:** none of steps 1 to 4 has run in engine CI yet, because
+   CI runs only on PRs into `main`. The `staging` promotions are the first
+   check, including Loom's `tools/smoke-*` scripts.
 
 ## Name
 
