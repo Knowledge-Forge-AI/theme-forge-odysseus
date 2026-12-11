@@ -1,6 +1,8 @@
 # Theme Forge Odysseus: shared engine library
 
-Status: Draft 6, December 10, 2026. Draft 6 records the library half of
+Status: Draft 7, December 10, 2026. Draft 7 records Stellar Loom's adapter
+for step 6, the decisions for Solar Sail's, and the pieces both adapters
+share that moved into the library. Draft 6 recorded the library half of
 step 6: the math and code editor themes, and what building them showed.
 Draft 5 recorded the math pipeline spike, the Sail 0.4.0 and Loom 0.6.0
 release sources, and Loom's new legal profile. Draft 4 recorded that migration steps 1 to 4 are done and how
@@ -396,8 +398,74 @@ later doesn't change the library.
   selection, cursor, syntax colors, the focus outline and the matching
   bracket all took the tokens' values in both modes, and switching
   `data-theme` switched them without rebuilding the editor.
-- *Not yet checked:* that a code block and an editor showing the same code
-  match pixel for pixel. That needs Loom's adapter.
+- *Code block and editor compared* (Loom's adapter, below): the
+  background and every token the syntax theme colors match.
+
+**Shared adapter pieces** (December 10, 2026). Both adapters ship the same
+Temml stylesheet, font and license and the same generated `editorTheme`
+module, so these moved into the library once the second adapter needed
+them: `temml-assets` (generated from the pinned `temml` development
+dependency by `tools/vendor-temml-assets.mjs`, with digests a test checks
+against the installed package), `editor-module` (the generated CodeMirror
+module and its types, parameterized by producer name and stylesheet path,
+held byte for byte to the module Loom first shipped) and `math-render`
+(the shared Temml options and a `renderMath` module for applications
+without a Markdown pipeline).
+
+**Stellar Loom's adapter** (Loom #20, December 10, 2026).
+- *Opt-in in the theme:* `"features": { "math": true, "editor": true }` on
+  a code-track theme, so also on catalog themes built on one. Each key is
+  `true` or absent, so a theme without features has one canonical form.
+  Every example and Terminal Nova regenerate byte for byte without it.
+- *Math:* the theme plugin registers an Astro integration with
+  `addIntegration`, so sites configure nothing. With Sätteri it turns on
+  Sätteri's math parsing and replaces each math node with Temml's MathML as
+  an `html` node; with `unified()` it uses `remark-math`, an optional peer.
+  Invalid TeX fails the build, naming the file and the expression. `temml`
+  becomes a dependency of packages that use math.
+- *Editor input:* the roles Loom gives Expressive Code (`code`, `body`,
+  `raised`, `border`) plus the syntax theme's TextMate rules mapped onto
+  categories: a rule applies to a category when its scope is a
+  dot-separated prefix of the category's representative scope, so a
+  `constant` rule also colors numbers, and the most specific rule wins.
+  Line numbers use `secondary`, because Loom Black's `muted` fell short of
+  4.5:1. The selection is the library's focus tint: Loom's
+  `selection-background` pairs with `selection-text` (white on blue in Loom
+  Black) and fails contrast under syntax colors.
+- *Starlight's flow spacing* gives every element that follows a sibling a
+  top margin, which in a real build pushed superscripts and fraction parts
+  apart and spaced out every editor line. Both stylesheets reset it inside
+  MathML and `.cm-editor`. This is Starlight-specific, so it lives in the
+  adapter, not the library.
+- *Exchange packets:* Starlight Terminal Nova builds through a catalog
+  packet, which already accepted the new members; code packets now allow
+  `math/` and `editor/`.
+- *Checked* in a Starlight 0.42.11 site (Astro 7.5.0, Sätteri 0.10.5) with
+  Terminal Nova: math in Markdown and MDX, literal `\$`, untouched code
+  blocks, the failing build, the `unified()` route, and both modes in the
+  browser.
+- *Known differences:* `const` and `function` are `storage.type` in
+  TextMate's JavaScript grammar; Terminal Nova has no rule for it, so its
+  code blocks show Expressive Code's fallback grey where the editor uses the
+  keyword color. Expressive Code also adjusts some colors for its own
+  contrast target. Adding `storage` to Terminal Nova's keyword rule (step 7)
+  would align the first.
+
+**Solar Sail's adapter: decisions** (December 10, 2026).
+- *Syntax colors are explicit in the theme:* `tfss.theme-v1` gains
+  optional `features: { math: true, editor: { syntax: { light, dark } } }`.
+  Sail themes have no syntax colors, and deriving them from the shadcn
+  palette fails: shadcn's `accent` is a hover background, not a text color.
+  Missing categories use the text color. When a theme comes from a paired
+  profile, the mapping is to fill them from the profile's syntax palette, so
+  a shadcn editor matches the Starlight one.
+- *Math ships styles plus a render helper:* a shadcn application has no
+  Markdown pipeline, so the package ships Temml's stylesheet, font and
+  license, the math theme, and `renderMath(tex, { display })` from
+  `math-render`; invalid TeX throws.
+- *Hex colors:* the palette may use `rgb()`, `hsl()` or `oklch()`, but the
+  contrast checks need hex, so the features require hex for the colors they
+  use and fail clearly otherwise.
 
 Monaco is not chosen: it is several megabytes, its themes are global
 JavaScript objects with literal colors, and its usual React loader fetches
@@ -475,7 +543,9 @@ because they bind engine archives by version and digest (C8).
    wait for the published tarballs.*
 6. **Add math and the code editor** to the library and both adapters,
    behind their opt-in flags. *The library half is done (Odysseus
-   `math-theme` and `editor-theme`). The Loom and Sail adapters are next.*
+   `math-theme` and `editor-theme`), and so is Loom's adapter (Loom #20).
+   The shared adapter pieces moved into the library; Sail's adapter is next,
+   then Loom switches to the shared pieces.*
 7. **Adopt them in Terminal Nova.**
 
 Steps 3 and 4 can run in parallel. Step 6 waits for both, so the features
