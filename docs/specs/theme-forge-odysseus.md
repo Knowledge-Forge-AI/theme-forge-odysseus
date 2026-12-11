@@ -1,6 +1,9 @@
 # Theme Forge Odysseus: shared engine library
 
-Status: Draft 8, December 10, 2026. Draft 8 records that step 6 is done:
+Status: Draft 9, December 10, 2026. Draft 9 records step 7: both Terminal
+Nova themes adopt the features against locally packed engine archives while
+the engine releases are held, and Loom's math integration now fails the
+build on invalid TeX on Astro releases before 7.5. Draft 8 recorded that step 6 is done:
 Solar Sail's adapter (Sail #17) and Stellar Loom's switch to the shared
 pieces (Loom #21). Draft 7 recorded Stellar Loom's adapter for step 6, the
 decisions for Solar Sail's, and the pieces both adapters share that moved
@@ -516,6 +519,15 @@ release, after the engines that carry the library have been released. Every
 engine release also needs a rebinding commit in each Terminal Nova repo,
 because they bind engine archives by version and digest (C8).
 
+*Amended December 10, 2026:* the engine releases are held until the
+current development cycle ends, so the Terminal Nova repositories adopt the
+features now, bound by SHA-256 and SHA-512 to engine archives packed
+locally from the engines' source. The packs are reproducible, so repacking
+from each engine's `main` must give the same bytes. When the engines are
+published, each repository rebinds to the published tarballs, and the
+published bytes must match the bound digests; if they don't, the rebind
+records the new digests and regenerates.
+
 ### D7. Repository and package
 
 | Item | Value |
@@ -576,8 +588,20 @@ because they bind engine archives by version and digest (C8).
    behind their opt-in flags. *The library half is done (Odysseus
    `math-theme` and `editor-theme`, then the shared adapter pieces in
    Odysseus #6), and so are both adapters: Loom #20 and #21, Sail #17.
-   Both engines' features await promotion to `main` and CI.*
-7. **Adopt them in Terminal Nova.**
+   Both engines' features were promoted to `main` after full CI (Sail #18,
+   Loom #22).*
+7. **Adopt them in Terminal Nova.** *In progress against locally packed
+   engine archives (see D6): shadcn Terminal Nova 0.3.0
+   (Knowledge-Forge-AI/shadcn-theme-terminal-nova#8, a draft) and
+   Starlight Terminal Nova 0.6.0
+   (Knowledge-Forge-AI/starlight-theme-terminal-nova#11). Building the
+   Starlight demo on its pinned Astro 7.3.3 showed that Astro releases
+   before 7.5 log a Markdown render error and publish the page with an
+   empty body, so invalid TeX in a `.md` page did not fail the build. Loom
+   #23 makes the integration record every failure and fail the build from
+   its build hooks. Both repositories' CI workflows still need changes:
+   shadcn's packs the engines from the npm registry, and Starlight's names
+   the 0.5.0 tarball.*
 
 Steps 3 and 4 can run in parallel. Step 6 waits for both, so the features
 aren't written twice.
