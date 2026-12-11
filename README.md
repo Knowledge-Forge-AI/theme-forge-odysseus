@@ -30,6 +30,9 @@ dependencies.
 | `font-stack` | CSS font-family stack validation |
 | `math-theme` | Math tokens (color, equation numbers, links, display spacing) and their CSS, for MathML rendered by Temml |
 | `editor-theme` | Code editor tokens from a neutral, already-resolved input, with contrast checks that fail closed; CSS custom properties; a CodeMirror 6 theme spec and highlight tag table that use them |
+| `editor-module` | The generated `editorTheme` CodeMirror module and its types, which take the site's own CodeMirror modules |
+| `math-render` | The Temml options every engine renders with, and a generated `renderMath` module |
+| `temml-assets` | Temml's Local stylesheet, font and MIT license, generated from the pinned `temml` development dependency with their digests |
 | `color-mix`, `css-custom-properties` | Solid sRGB color mixing, and checked custom-property CSS output |
 | `@knowledge-forge-ai/theme-forge-odysseus/paired-v2` | The paired-v2 profile core: schema types, validation, canonical form and digest, normalization and error types. The projections to each engine stay in Solar Sail |
 

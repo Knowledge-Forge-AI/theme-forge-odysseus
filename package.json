@@ -47,6 +47,7 @@
   "devDependencies": {
     "@lezer/highlight": "1.2.5",
     "@types/node": "22.20.1",
+    "temml": "0.14.1",
     "typescript": "7.0.2",
     "vitest": "4.1.12"
   }
