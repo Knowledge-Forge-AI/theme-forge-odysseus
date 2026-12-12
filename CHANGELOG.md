@@ -19,3 +19,9 @@
   (`editor-module`) and a `renderMath` module (`math-render`). `temml` is a
   pinned development dependency; the library still has no runtime
   dependencies.
+- Add the optional `material` group to tf-paired-profile-v2: per-mode
+  `panelAlpha` and `borderAlpha` (0–1), `blur` (explicit px, 0–64px),
+  `saturation` (0–2) and `reducedTransparency` (`preserve` or `reduce`). The
+  schema name stays `tf-paired-profile-v2`; profiles without the group are
+  unchanged. Engines that predate it (Solar Sail 0.3.0, Stellar Loom 0.5.0)
+  reject a profile that uses it with their unknown-key error.
