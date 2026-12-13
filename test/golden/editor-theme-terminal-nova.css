@@ -1,0 +1,57 @@
+:root[data-theme='light'] {
+  --tfos-editor-background: #faf1e8;
+  --tfos-editor-foreground: #262a33;
+  --tfos-editor-gutter-background: #faf1e8;
+  --tfos-editor-gutter-foreground: #625a55;
+  --tfos-editor-gutter-border: #9d9187;
+  --tfos-editor-active-line: #ede5dd;
+  --tfos-editor-active-line-gutter-foreground: #262a33;
+  --tfos-editor-cursor: #262a33;
+  --tfos-editor-selection: #d8f2f3;
+  --tfos-editor-matching-bracket: #ccd5d1;
+  --tfos-editor-search-match: #b4c7c5;
+  --tfos-editor-panel-background: #eee4da;
+  --tfos-editor-panel-foreground: #262a33;
+  --tfos-editor-panel-border: #9d9187;
+  --tfos-editor-focus: #126475;
+  --tfos-editor-syntax-keyword: #8d3267;
+  --tfos-editor-syntax-string: #126475;
+  --tfos-editor-syntax-number: #262a33;
+  --tfos-editor-syntax-constant: #756014;
+  --tfos-editor-syntax-function: #9c3e0b;
+  --tfos-editor-syntax-type: #262a33;
+  --tfos-editor-syntax-variable: #524598;
+  --tfos-editor-syntax-comment: #625a55;
+  --tfos-editor-syntax-punctuation: #262a33;
+  --tfos-editor-syntax-tag: #262a33;
+  --tfos-editor-syntax-attribute: #262a33;
+}
+
+:root {
+  --tfos-editor-background: #15181e;
+  --tfos-editor-foreground: #eee9e3;
+  --tfos-editor-gutter-background: #15181e;
+  --tfos-editor-gutter-foreground: #b9b4ad;
+  --tfos-editor-gutter-border: #50535d;
+  --tfos-editor-active-line: #22252a;
+  --tfos-editor-active-line-gutter-foreground: #eee9e3;
+  --tfos-editor-cursor: #eee9e3;
+  --tfos-editor-selection: #14333c;
+  --tfos-editor-matching-bracket: #263d46;
+  --tfos-editor-search-match: #2e5059;
+  --tfos-editor-panel-background: #262a33;
+  --tfos-editor-panel-foreground: #eee9e3;
+  --tfos-editor-panel-border: #50535d;
+  --tfos-editor-focus: #69d3e4;
+  --tfos-editor-syntax-keyword: #f1a8cd;
+  --tfos-editor-syntax-string: #83d9dd;
+  --tfos-editor-syntax-number: #eee9e3;
+  --tfos-editor-syntax-constant: #e5cf8a;
+  --tfos-editor-syntax-function: #ffac75;
+  --tfos-editor-syntax-type: #eee9e3;
+  --tfos-editor-syntax-variable: #c6b2f3;
+  --tfos-editor-syntax-comment: #b9b4ad;
+  --tfos-editor-syntax-punctuation: #eee9e3;
+  --tfos-editor-syntax-tag: #eee9e3;
+  --tfos-editor-syntax-attribute: #eee9e3;
+}
