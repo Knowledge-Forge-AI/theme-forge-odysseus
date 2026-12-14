@@ -68,6 +68,20 @@ npm test
 npm run build
 ```
 
+## Releases
+
+Each release is a GitHub Release tagged `v<version>` on `main`. RS9
+authenticates it and publishes the package to npm; `.rs9/` holds that
+configuration. Build the release files from a clean checkout of the tag:
+
+```bash
+git checkout v0.1.0 && npm ci && node tools/release-assets.mjs --out <empty dir>
+```
+
+The tool writes the npm tarball, `PROVENANCE.json` (repository, tag, tag
+commit and tree, tarball digest), `NOTICE` and `SHA256SUMS`, the four files
+the release carries.
+
 ## License
 
 AGPL-3.0-or-later. Commercial licenses are available; see
