@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — Unreleased
+## 0.1.0 — 2026-12-14
 
 - Add the shared foundations: color math, canonical JSON and digest building
   blocks, member path checks, and license text templates.
@@ -25,3 +25,7 @@
   schema name stays `tf-paired-profile-v2`; profiles without the group are
   unchanged. Engines that predate it (Solar Sail 0.3.0, Stellar Loom 0.5.0)
   reject a profile that uses it with their unknown-key error.
+- Add the RS9 release configuration (`.rs9/`: GitHub Release plus npm, with
+  the `npm-package-archive.v1alpha1` evidence profile) and
+  `tools/release-assets.mjs`, which builds the release's npm tarball,
+  `PROVENANCE.json`, `NOTICE` and `SHA256SUMS` from a clean tag checkout.

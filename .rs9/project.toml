@@ -1,0 +1,17 @@
+schema = "rs9.project.v1alpha1"
+
+[project]
+id = "theme-forge-odysseus"
+name = "Theme Forge Odysseus"
+repository = "Knowledge-Forge-AI/theme-forge-odysseus"
+family = "theme-forge"
+summary = "Shared engine library for Theme Forge Stellar Loom and Solar Sail"
+
+[license]
+expression = "AGPL-3.0-or-later"
+source = "tagged-repository"
+files = ["LICENSE", "NOTICE", "COMMERCIAL-LICENSE.md"]
+
+[runtime]
+kind = "node"
+constraint = ">=22"
